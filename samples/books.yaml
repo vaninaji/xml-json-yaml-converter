@@ -1,0 +1,21 @@
+library:
+  "@name": "City Library"
+  book:
+  - "@id": "b1"
+    "@available": "true"
+    title: "Clean Code"
+    author: "Robert C. Martin"
+    price:
+      "@currency": "USD"
+      "#text": "37.50"
+    year: "2008"
+  - "@id": "b2"
+    "@available": "false"
+    title: "Design Patterns"
+    author:
+    - "Erich Gamma"
+    - "Richard Helm"
+    price:
+      "@currency": "USD"
+      "#text": "45.00"
+    year: "1994"
