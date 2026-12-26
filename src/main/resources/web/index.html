@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Format Shift — XML / JSON / YAML</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=Inter:wght@400;600&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#08040a; --panel:#140a10; --panel2:#1b0d15; --line:#3a1626;
+  --blood:#c1121f; --pink:#ff2d8a; --bone:#f6e9ee; --mute:#a98a97; --ok:#37e6a0;
+  --head:'Bebas Neue','Impact',sans-serif; --mono:'Space Mono',ui-monospace,Consolas,monospace;
+  --body:'Inter',system-ui,sans-serif; --marker:'Permanent Marker','Brush Script MT',cursive;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{
+  background:
+    radial-gradient(1100px 600px at 80% -10%, rgba(193,18,31,.35), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(255,45,138,.22), transparent 60%),
+    var(--bg);
+  color:var(--bone); font-family:var(--body); min-height:100vh; overflow-x:hidden;
+}
+/* film grain + scanlines */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.18;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:49;
+  background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.75) 100%)}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 22px 60px}
+
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:10px}
+.brand small{font-family:var(--mono);letter-spacing:.35em;color:var(--pink);font-size:12px}
+h1{font-family:var(--head);font-weight:400;font-size:clamp(56px,10vw,128px);line-height:.88;letter-spacing:.02em;
+   text-shadow:3px 0 var(--blood),-3px 0 var(--pink);position:relative}
+h1:hover{animation:glitch .35s steps(2) 2}
+@keyframes glitch{
+  0%{transform:translate(0)} 25%{transform:translate(-4px,2px);text-shadow:-6px 0 var(--pink),6px 0 var(--blood)}
+  50%{transform:translate(4px,-2px)} 75%{transform:translate(-2px,0)} 100%{transform:translate(0)}}
+.tag{font-family:var(--marker);font-size:clamp(20px,3vw,30px);color:var(--pink);transform:rotate(-3deg);margin-bottom:10px}
+
+.pulse{width:100%;height:46px;margin:6px 0 22px;display:block}
+.pulse path{fill:none;stroke:var(--blood);stroke-width:2;stroke-dasharray:900;stroke-dashoffset:900;
+  filter:drop-shadow(0 0 6px var(--blood));animation:beat 3.2s linear infinite}
+@keyframes beat{to{stroke-dashoffset:-900}}
+
+/* mode selector */
+.modes{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.mode{font-family:var(--head);font-size:24px;letter-spacing:.08em;padding:8px 20px;border:2px solid var(--line);
+  background:transparent;color:var(--mute);border-radius:999px;cursor:pointer;transition:.18s}
+.mode:hover{color:var(--bone);border-color:var(--pink)}
+.mode.on{background:var(--blood);border-color:var(--blood);color:#fff;box-shadow:0 0 22px rgba(193,18,31,.65)}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:6px;
+  display:flex;flex-direction:column;min-height:430px;position:relative}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--pink);border-radius:6px 0 0 6px}
+.card.out::before{background:var(--blood)}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.bar h2{font-family:var(--head);font-weight:400;font-size:26px;letter-spacing:.1em}
+.chips{display:flex;gap:6px}
+.chip{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--bone);
+  background:#2a1220;border:1px solid var(--line);padding:5px 9px;border-radius:3px;cursor:pointer}
+.chip:hover{border-color:var(--pink);color:var(--pink)}
+textarea{flex:1;width:100%;resize:vertical;background:transparent;color:var(--bone);border:0;outline:0;
+  font-family:var(--mono);font-size:13px;line-height:1.6;padding:16px;min-height:360px;tab-size:2}
+textarea::placeholder{color:#6c4a59}
+#output{color:#ffd3e3}
+
+/* xsd drawer */
+.xsd{margin-top:18px;border:1px dashed var(--line);border-radius:6px}
+.xsd summary{cursor:pointer;list-style:none;padding:14px 16px;font-family:var(--head);font-size:24px;letter-spacing:.1em;
+  display:flex;justify-content:space-between;align-items:center}
+.xsd summary::-webkit-details-marker{display:none}
+.xsd summary span{font-family:var(--mono);font-size:11px;color:var(--mute);letter-spacing:.06em}
+.xsd[open] summary{border-bottom:1px dashed var(--line)}
+.xsd textarea{min-height:200px;display:block}
+
+/* actions */
+.actions{display:flex;gap:14px;align-items:center;margin-top:22px;flex-wrap:wrap}
+.go{font-family:var(--head);font-size:34px;letter-spacing:.1em;padding:10px 44px;border:0;border-radius:4px;cursor:pointer;
+  color:#fff;background:linear-gradient(135deg,var(--blood),var(--pink));box-shadow:0 8px 34px rgba(255,45,138,.35);transition:.15s}
+.go:hover{transform:translateY(-2px) skewX(-4deg);box-shadow:0 12px 44px rgba(255,45,138,.55)}
+.go:disabled{opacity:.5;cursor:wait}
+.ghost{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:12px 16px;background:transparent;
+  color:var(--bone);border:1px solid var(--line);border-radius:4px;cursor:pointer}
+.ghost:hover{border-color:var(--pink);color:var(--pink)}
+.status{margin-left:auto;font-family:var(--mono);font-size:12px;letter-spacing:.08em}
+.status.ok{color:var(--ok)} .status.bad{color:var(--pink)}
+
+/* errors */
+#errors{display:none;margin-top:18px;border:1px solid var(--blood);background:rgba(193,18,31,.12);border-radius:6px;padding:14px 18px}
+#errors h3{font-family:var(--head);font-weight:400;font-size:26px;letter-spacing:.1em;color:var(--pink);margin-bottom:6px}
+#errors li{font-family:var(--mono);font-size:13px;margin:6px 0 0 18px;color:#ffc4d6;line-height:1.5}
+.flash{animation:vision .6s ease}
+@keyframes vision{0%{filter:blur(6px) saturate(3);transform:scale(1.01)}100%{filter:none;transform:none}}
+
+footer{margin-top:44px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:#6c4a59;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <small>XML · JSON · YAML · XSD</small>
+      <h1>FORMAT<br>SHIFT</h1>
+    </div>
+    <div class="tag">same body. different skin.</div>
+  </header>
+
+  <svg class="pulse" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 23 H360 l14 0 l10 -20 l16 40 l12 -34 l8 14 H700 l14 0 l10 -20 l16 40 l12 -34 l8 14 H1200"/>
+  </svg>
+
+  <div class="modes" id="modes">
+    <button class="mode on" data-from="xml"  data-to="json">XML → JSON</button>
+    <button class="mode"    data-from="json" data-to="xml">JSON → XML</button>
+    <button class="mode"    data-from="xml"  data-to="yaml">XML → YAML</button>
+    <button class="mode"    data-from="yaml" data-to="xml">YAML → XML</button>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <div class="bar"><h2 id="inTitle">INPUT · XML</h2>
+        <div class="chips"><button class="chip" id="sample">Sample</button><button class="chip" id="clear">Clear</button></div></div>
+      <textarea id="input" spellcheck="false" placeholder="Paste your document here…"></textarea>
+    </section>
+    <section class="card out">
+      <div class="bar"><h2 id="outTitle">OUTPUT · JSON</h2>
+        <div class="chips"><button class="chip" id="copy">Copy</button><button class="chip" id="download">Download</button></div></div>
+      <textarea id="output" spellcheck="false" readonly placeholder="The result appears here…"></textarea>
+    </section>
+  </div>
+
+  <details class="xsd" id="xsdBox">
+    <summary>XSD SCHEMA <span id="xsdState">OPTIONAL · NOT USED</span></summary>
+    <textarea id="xsd" spellcheck="false" placeholder="Paste an XSD to validate the XML before and after conversion…"></textarea>
+  </details>
+
+  <div class="actions">
+    <button class="go" id="go">CONVERT</button>
+    <button class="ghost" id="swap">⇄ Output → Input</button>
+    <span class="status" id="status"></span>
+  </div>
+
+  <div id="errors"><h3>VALIDATION FAILED</h3><ul id="errList"></ul></div>
+
+  <footer>FORMAT SHIFT · RUNS LOCALLY ON YOUR MACHINE · NOTHING LEAVES LOCALHOST</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let from = 'xml', to = 'json';
+
+const SAMPLE_XML = `<?xml version="1.0" encoding="UTF-8"?>
+<library name="City Library">
+  <book id="b1" available="true">
+    <title>Clean Code</title>
+    <author>Robert C. Martin</author>
+    <price currency="USD">37.50</price>
+    <year>2008</year>
+  </book>
+  <book id="b2" available="false">
+    <title>Design Patterns</title>
+    <author>Erich Gamma</author>
+    <author>Richard Helm</author>
+    <price currency="USD">45.00</price>
+    <year>1994</year>
+  </book>
+</library>`;
+
+const SAMPLE_XSD = `<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <xs:element name="library">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="book" type="BookType" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:attribute name="name" type="xs:string" use="required"/>
+    </xs:complexType>
+  </xs:element>
+  <xs:complexType name="BookType">
+    <xs:sequence>
+      <xs:element name="title" type="xs:string"/>
+      <xs:element name="author" type="xs:string" maxOccurs="unbounded"/>
+      <xs:element name="price" type="PriceType"/>
+      <xs:element name="year" type="xs:gYear"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:ID" use="required"/>
+    <xs:attribute name="available" type="xs:boolean" default="true"/>
+  </xs:complexType>
+  <xs:complexType name="PriceType">
+    <xs:simpleContent>
+      <xs:extension base="xs:decimal">
+        <xs:attribute name="currency" type="xs:string" use="required"/>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+</xs:schema>`;
+
+function setMode(f, t){
+  from = f; to = t;
+  document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.from===f && b.dataset.to===t));
+  $('inTitle').textContent = 'INPUT · ' + f.toUpperCase();
+  $('outTitle').textContent = 'OUTPUT · ' + t.toUpperCase();
+  $('output').value = ''; hideErrors(); setStatus('');
+}
+document.querySelectorAll('.mode').forEach(b => b.onclick = () => setMode(b.dataset.from, b.dataset.to));
+
+function setStatus(msg, cls){ const s=$('status'); s.textContent=msg; s.className='status '+(cls||''); }
+function hideErrors(){ $('errors').style.display='none'; }
+function showErrors(list){
+  $('errList').innerHTML = '';
+  list.forEach(e => { const li=document.createElement('li'); li.textContent=e; $('errList').appendChild(li); });
+  $('errors').style.display='block'; $('errors').classList.remove('flash'); void $('errors').offsetWidth; $('errors').classList.add('flash');
+}
+
+$('xsd').addEventListener('input', () => {
+  $('xsdState').textContent = $('xsd').value.trim() ? 'ACTIVE · VALIDATES BEFORE & AFTER' : 'OPTIONAL · NOT USED';
+});
+
+$('sample').onclick = () => {
+  setMode('xml','json'); $('input').value = SAMPLE_XML; $('xsd').value = SAMPLE_XSD;
+  $('xsd').dispatchEvent(new Event('input')); $('xsdBox').open = true;
+};
+$('clear').onclick = () => { $('input').value=''; $('output').value=''; hideErrors(); setStatus(''); };
+$('swap').onclick = () => {
+  const out = $('output').value; if(!out) return;
+  const t = from; setMode(to, t); $('input').value = out;
+};
+$('copy').onclick = async () => {
+  if(!$('output').value) return;
+  try{ await navigator.clipboard.writeText($('output').value); setStatus('COPIED','ok'); }catch{ setStatus('COPY FAILED','bad'); }
+};
+$('download').onclick = () => {
+  const v = $('output').value; if(!v) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([v], {type:'text/plain'}));
+  a.download = 'converted.' + to; a.click(); URL.revokeObjectURL(a.href);
+};
+
+$('go').onclick = async () => {
+  hideErrors();
+  const input = $('input').value;
+  if(!input.trim()){ setStatus('PASTE SOMETHING FIRST','bad'); return; }
+  $('go').disabled = true; setStatus('CONVERTING…');
+  try{
+    const res = await fetch('/api/convert', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({from, to, input, xsd: $('xsd').value})
+    });
+    const data = await res.json();
+    if(data.ok){
+      $('output').value = data.output;
+      $('output').classList.remove('flash'); void $('output').offsetWidth; $('output').classList.add('flash');
+      setStatus('DONE' + ($('xsd').value.trim() ? ' · XSD VALID' : ''), 'ok');
+    } else {
+      $('output').value = ''; showErrors(data.errors || ['Unknown error']); setStatus('FAILED','bad');
+    }
+  }catch(e){
+    showErrors(['Cannot reach the server. Is it running? (java -jar converter.jar --serve)']); setStatus('OFFLINE','bad');
+  }finally{ $('go').disabled = false; }
+};
+</script>
+</body>
+</html>
