@@ -1,6 +1,6 @@
 # XML ⇄ JSON ⇄ YAML Converter
 
-
+![CI](https://github.com/vaninaji/xml-json-yaml-converter/actions/workflows/ci.yml/badge.svg)
 ![Java](https://img.shields.io/badge/Java-17+-orange)
 ![Maven](https://img.shields.io/badge/build-Maven-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
